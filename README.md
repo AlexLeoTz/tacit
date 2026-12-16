@@ -91,7 +91,7 @@ cd /path/to/my-project
 tacit init
 ```
 
-This creates `.tacit/` (database + config), writes agent rules into `.agents/rules/tacit.md` and `.cursorrules`, asks whether to keep a project-structure snapshot, and verifies that `.tacit` is tracked by git. If a template `.gitignore` ignores dot-directories or `*.db`, Tacit adds a managed block that re-includes the store while keeping its embedding cache and SQLite WAL files out. Commit `.tacit` with your code so a fresh clone keeps every memory.
+This creates `.tacit/` (database + config), writes agent rules into `.agents/rules/tacit.md` and `.cursorrules`, installs `SessionStart` / `Stop` lifecycle hooks for Claude Code, Gemini/Antigravity, and Cursor, asks whether to keep a project-structure snapshot, and verifies that `.tacit` is tracked by git. If a template `.gitignore` ignores dot-directories or `*.db`, Tacit adds a managed block that re-includes the store while keeping its embedding cache and SQLite WAL files out. Commit `.tacit` with your code so a fresh clone keeps every memory.
 
 If `GEMINI_API_KEY` is not set, initialization still succeeds, but search is keyword-only until you set the key and run `tacit reindex`.
 
@@ -116,7 +116,9 @@ The handful you will actually type:
 | `tacit grep pgvector` | Literal match over titles and summaries (no model needed) |
 | `tacit get <uuid>` | Print one memory verbatim (`--raw` for plain Markdown) |
 | `tacit structure` | The captured codebase map (`--refresh` to re-walk it) |
-| `tacit files` | The per-file table: `--pending`, `--set`, `--refresh`, `--stats` |
+| `tacit files` | The per-file table: `--pending`, `--set`, `--auto`, `--refresh`, `--stats` |
+| `tacit link-orphans` | Connect isolated orphan memories to older related parents (`--dry-run`) |
+| `tacit hook` | Client lifecycle hooks: `session-start`, `check-files`, `install` |
 | `tacit serve` | Local dashboard and Markdown preview |
 | `tacit update` | Update Tacit itself |
 | `tacit --help` | Everything else: `tree`, `lineage`, `export`, `verify`, `move`, `projects`, `supersede`, `retract`, `reindex`, `delete`, `clear`, `mcp` |
@@ -199,7 +201,7 @@ Token budget comes from `TACIT_TOKEN_BUDGET` (default 2000): the top slice is re
 * **Closed taxonomy.** `decision`, `command`, `hack`, `architecture`, `error`, `context`, `constraint`, `convention`, `security`, `performance`, `integration`, `migration`.
 * **Integrity.** Every node carries a SHA-256 `content_hash` and a Merkle root over its ancestry; `tacit verify` recomputes both.
 * **Dual-write.** Memories live in `memory.db` *and* as human-readable Markdown under `.tacit/<category>/` (`TACIT_DUAL_WRITE=false` for SQLite only).
-* **Auto-linking.** A candidate parent at affinity ≥ 0.50 is attached silently; 0.15–0.50 emits a `[TACIT GRAPH NOTICE]` listing candidates for the agent to link.
+* **Auto-linking.** A candidate parent at affinity ≥ 0.38 is attached silently; 0.15–0.38 emits a `[TACIT GRAPH NOTICE]` listing candidates for the agent to link. Run `tacit link-orphans` to retroactively connect existing orphan nodes.
 
 ## Multi-project and the file table
 
@@ -210,7 +212,7 @@ Token budget comes from `TACIT_TOKEN_BUDGET` (default 2000): the top slice is re
 * `tacit projects` lists every workspace registered on the machine.
 * `tacit move <subfolder>` relocates a store (database, exports and Markdown together) and leaves a pointer at `<root>/.tacit/location`, so nothing else changes. Run `tacit init` again (or restart `tacit mcp`) to rewrite the managed gitignore block for the new path.
 
-**The file table.** `tacit init` can keep a structure snapshot of the workspace: directory and file **names only, never source code**, plus one row of metadata per file — lines of code, size, language, content hash, a compact description, and who last updated it and when. Agents read it with `project_structure`, fill missing rows with `project_files_pending` + `project_files_update`, and refresh rows after editing a file; a row whose hash no longer matches the file is reported as stale. Dependency trees, build output and caches are skipped; dotfiles such as `.env` are kept, because they are part of the layout.
+**The file table.** `tacit init` can keep a structure snapshot of the workspace: directory and file **names only, never source code**, plus one row of metadata per file — lines of code, size, language, content hash, a compact description, and who last updated it and when. Run `tacit files --auto` to populate a baseline from Python AST docstrings/symbols, JS/TS exports, and Markdown headings; agents read it with `project_structure`, fill missing rows with `project_files_pending` + `project_files_update`, and refresh rows after editing a file; a row whose hash no longer matches the file is reported as stale. Dependency trees, build output and caches are skipped; dotfiles such as `.env` are kept, because they are part of the layout.
 
 ## Environment variables
 

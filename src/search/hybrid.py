@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 import math
 import os
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -82,27 +83,53 @@ def clean_query(q: str) -> str:
     return q
 
 
-def _fts_terms(query: str) -> List[str]:
-    """Split a natural-language query into FTS5 prefix terms.
+_STOPWORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "did", "do",
+    "does", "for", "from", "had", "has", "have", "how", "in", "into", "is",
+    "it", "its", "of", "on", "or", "our", "should", "that", "the", "their",
+    "there", "these", "this", "to", "was", "we", "were", "what", "when",
+    "where", "which", "who", "why", "will", "with", "work", "would",
+})
 
-    The previous implementation appended ``*`` to the *whole* query, which FTS5
-    reads as an implicit AND: "why did we choose async db sessions" became
-    ``choose async db sessions*`` and matched nothing. OR-ing the individual
-    terms gives BM25 the chance to rank the documents that match most terms,
-    instead of returning an empty answer as soon as one word is absent.
+
+def _fts_terms(query: str) -> List[str]:
+    """Split a query into FTS5 prefix terms, preserving identifiers and paths.
+
+    Splits on non-alphanumeric boundaries so ``memory_search`` becomes
+    ``["memory", "search"]`` and ``src/core/storage.py`` becomes
+    ``["src", "core", "storage", "py"]`` instead of being concatenated into
+    unmatchable blobs. Filters common English stopwords when meaningful
+    technical terms remain.
     """
-    terms: List[str] = []
+    raw_terms: List[str] = []
     seen = set()
-    for raw in query.split():
-        cleaned = "".join(ch for ch in raw if ch.isalnum())
-        if len(cleaned) < 2:
+    for part in re.split(r"[^a-zA-Z0-9]+", query):
+        if len(part) < 2:
             continue
-        lowered = cleaned.lower()
+        lowered = part.lower()
         if lowered in seen:
             continue
         seen.add(lowered)
-        terms.append(cleaned)
-    return terms
+        raw_terms.append(part)
+
+    filtered = [t for t in raw_terms if t.lower() not in _STOPWORDS]
+    return filtered if filtered else raw_terms
+
+
+def _literal_tokens(query: str) -> List[str]:
+    """Extract raw identifier/path tokens (preserving `_`, `.`, `/`, `-`)."""
+    tokens: List[str] = []
+    seen = set()
+    for raw in query.split():
+        cleaned = raw.strip("?.,:;!\"'()[]{}")
+        if len(cleaned) < 3:
+            continue
+        lowered = cleaned.lower()
+        if lowered in _STOPWORDS or lowered in seen:
+            continue
+        seen.add(lowered)
+        tokens.append(cleaned)
+    return tokens
 
 
 def _like_pattern(term: str) -> str:
@@ -125,16 +152,15 @@ def bm25_search(
     terms = _fts_terms(query)
     if not terms:
         return []
-    fts_query = " OR ".join(f"{term}*" for term in terms)
 
     status_condition = "status IN ('active', 'superseded')" if include_superseded else "status = 'active'"
 
-    conditions = [f"m.{status_condition}"]
-    params: List[Any] = [fts_query]
+    base_conditions = [f"m.{status_condition}"]
+    base_params: List[Any] = []
 
     if type_filter:
-        conditions.append("m.type = ?")
-        params.append(type_filter)
+        base_conditions.append("m.type = ?")
+        base_params.append(type_filter)
 
     if tags:
         # Tags usually live on the stored row but were never filtered here, so
@@ -142,23 +168,41 @@ def bm25_search(
         for tag in tags:
             tag = str(tag).strip()
             if tag:
-                conditions.append("m.tags LIKE ? ESCAPE '!'")
-                params.append(_like_pattern(tag))
+                base_conditions.append("m.tags LIKE ? ESCAPE '!'")
+                base_params.append(_like_pattern(tag))
 
-    where_clause = " AND ".join(conditions)
-    params.append(k)
+    where_clause = " AND ".join(base_conditions)
 
-    sql = f"""
-        SELECT m.id FROM memories m
-        JOIN memories_fts f ON m.id = f.memory_id
-        WHERE memories_fts MATCH ? AND {where_clause}
-        ORDER BY bm25(memories_fts) ASC
-        LIMIT ?
-    """
+    def _run_fts(fts_expr: str, limit_k: int) -> List[str]:
+        sql = f"""
+            SELECT m.id FROM memories m
+            JOIN memories_fts f ON m.id = f.memory_id
+            WHERE memories_fts MATCH ? AND {where_clause}
+            ORDER BY bm25(memories_fts, 0.0, 1.0, 2.5, 4.0, 3.0) ASC
+            LIMIT ?
+        """
+        rows = conn.execute(sql, [fts_expr, *base_params, limit_k]).fetchall()
+        return [str(r[0]) for r in rows]
+
     try:
-        rows = conn.execute(sql, params).fetchall()
-        if rows:
-            return [str(r[0]) for r in rows]
+        ordered: List[str] = []
+        seen_ids = set()
+        if len(terms) >= 2:
+            and_expr = " AND ".join(f"{term}*" for term in terms)
+            for nid in _run_fts(and_expr, k):
+                if nid not in seen_ids:
+                    seen_ids.add(nid)
+                    ordered.append(nid)
+        if len(ordered) < k:
+            or_expr = " OR ".join(f"{term}*" for term in terms)
+            for nid in _run_fts(or_expr, k):
+                if nid not in seen_ids:
+                    seen_ids.add(nid)
+                    ordered.append(nid)
+                    if len(ordered) >= k:
+                        break
+        if ordered:
+            return ordered
     except Exception:
         # Fall through to the LIKE path: FTS syntax errors and unusual symbols
         # must not turn a search into an empty result.
@@ -171,10 +215,11 @@ def bm25_search(
     for term in terms:
         like_clauses.append(
             "(content LIKE ? ESCAPE '!' OR summary LIKE ? ESCAPE '!' "
-            "OR title LIKE ? ESCAPE '!' OR tags LIKE ? ESCAPE '!')"
+            "OR title LIKE ? ESCAPE '!' OR tags LIKE ? ESCAPE '!' "
+            "OR scope LIKE ? ESCAPE '!')"
         )
         pattern = _like_pattern(term)
-        like_params.extend([pattern, pattern, pattern, pattern])
+        like_params.extend([pattern, pattern, pattern, pattern, pattern])
 
     fallback_conditions = [f"({ ' OR '.join(like_clauses) })", status_condition]
     fallback_params = list(like_params)
@@ -199,6 +244,99 @@ def bm25_search(
         return [str(r[0]) for r in rows]
     except Exception:
         return []
+
+
+def _literal_scope_search(
+    conn,
+    query: str,
+    k: int = RETRIEVE_K,
+    type_filter: Optional[str] = None,
+    tags: Optional[List[str]] = None,
+    include_superseded: bool = False,
+) -> List[str]:
+    """Channel C: Exact identifier, symbol, and scope-path literal matching.
+
+    FTS5 tokenizes punctuation away and does not index ``scope``. This channel
+    ensures queries containing file paths (``src/core/storage.py``), snake_case
+    symbols (``memory_search``), or error codes rank exact matches highly.
+    """
+    tokens = _literal_tokens(query)
+    if not tokens:
+        return []
+
+    status_condition = "status IN ('active', 'superseded')" if include_superseded else "status = 'active'"
+    conditions = [status_condition]
+    params: List[Any] = []
+
+    if type_filter:
+        conditions.append("type = ?")
+        params.append(type_filter)
+
+    if tags:
+        for tag in tags:
+            tag = str(tag).strip()
+            if tag:
+                conditions.append("tags LIKE ? ESCAPE '!'")
+                params.append(_like_pattern(tag))
+
+    token_clauses = []
+    for tok in tokens[:8]:
+        pat = _like_pattern(tok)
+        token_clauses.append(
+            "(title LIKE ? ESCAPE '!' OR summary LIKE ? ESCAPE '!' "
+            "OR tags LIKE ? ESCAPE '!' OR scope LIKE ? ESCAPE '!' "
+            "OR content LIKE ? ESCAPE '!')"
+        )
+        params.extend([pat, pat, pat, pat, pat])
+
+    conditions.append(f"({' OR '.join(token_clauses)})")
+    sql = (
+        f"SELECT id, title, summary, tags, scope, content, timestamp "
+        f"FROM memories WHERE {' AND '.join(conditions)}"
+    )
+    try:
+        rows = conn.execute(sql, params).fetchall()
+    except Exception:
+        return []
+
+    scored: List[Tuple[float, float, str]] = []
+    q_low = query.strip().lower()
+    lowered_tokens = [t.lower() for t in tokens[:8]]
+    for r in rows:
+        nid = str(r[0])
+        title_l = str(r[1] or "").lower()
+        summary_l = str(r[2] or "").lower()
+        tags_l = str(r[3] or "").lower()
+        scope_l = str(r[4] or "").lower()
+        content_l = str(r[5] or "").lower()
+        ts = float(r[6] or 0.0)
+
+        pts = 0.0
+        if len(q_low) >= 4:
+            if q_low in title_l:
+                pts += 5.0
+            elif q_low in summary_l or q_low in scope_l:
+                pts += 3.5
+            elif q_low in content_l:
+                pts += 2.0
+
+        for tok in lowered_tokens:
+            if tok in title_l:
+                pts += 3.0
+            if tok in scope_l:
+                pts += 3.0
+            if tok in tags_l:
+                pts += 2.5
+            if tok in summary_l:
+                pts += 2.0
+            if tok in content_l:
+                pts += 1.0
+
+        if pts > 0:
+            scored.append((pts, ts, nid))
+
+    scored.sort(key=lambda item: (-item[0], -item[1], item[2]))
+    return [nid for _, _, nid in scored[:k]]
 
 
 def vector_search(
@@ -497,6 +635,16 @@ class HybridSearchEngine:
                     diagnostics["vector_error"] = f"{type(exc).__name__}: {exc}"[:500]
 
         rankings = [bm25_ranked]
+        literal_ranked = _literal_scope_search(
+            conn=conn,
+            query=q,
+            k=RETRIEVE_K,
+            type_filter=type_filter,
+            tags=tags,
+            include_superseded=include_superseded,
+        )
+        if literal_ranked:
+            rankings.append(literal_ranked)
         if vec_ranked:
             rankings.append(vec_ranked)
 

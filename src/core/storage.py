@@ -856,11 +856,14 @@ class MemoryStorage:
                     return []
 
                 import json
+                import re
                 candidates = []
                 now = rows[0]["timestamp"] if rows else 0
 
-                query_text = f"{title} {summary}".strip().lower()
-                query_tokens = set(query_text.split()) if query_text else set()
+                def _tok(text: str) -> set:
+                    return {t for t in re.split(r"[^a-z0-9]+", text.lower()) if len(t) >= 3}
+
+                query_tokens = _tok(f"{title} {summary}")
 
                 def _parse_list(val):
                     if isinstance(val, list):
@@ -888,19 +891,31 @@ class MemoryStorage:
                     score = 0.0
                     reasons = []
 
-                    # 1. Scope overlap (Strongest signal: 0.40)
+                    # 1. Scope overlap (Strongest signal: 0.40 direct/prefix, 0.28 same directory)
                     if scope and r_scope:
-                        scope_match = False
+                        direct_match = False
+                        sibling_match = False
                         for s1 in scope:
+                            p1 = s1.rsplit("/", 1)[0] if "/" in s1 else ""
                             for s2 in r_scope:
-                                if s1 == s2 or s1.startswith(s2) or s2.startswith(s1):
-                                    scope_match = True
+                                if (
+                                    s1 == s2
+                                    or s1.startswith(s2 + "/")
+                                    or s2.startswith(s1 + "/")
+                                ):
+                                    direct_match = True
                                     break
-                            if scope_match:
+                                p2 = s2.rsplit("/", 1)[0] if "/" in s2 else ""
+                                if p1 and p1 == p2:
+                                    sibling_match = True
+                            if direct_match:
                                 break
-                        if scope_match:
+                        if direct_match:
                             score += 0.40
                             reasons.append("scope overlap")
+                        elif sibling_match:
+                            score += 0.28
+                            reasons.append("same subsystem")
 
                     # 2. Tag similarity (Jaccard: 0.30)
                     if tags_set and r_tags:
@@ -913,7 +928,7 @@ class MemoryStorage:
 
                     # 3. Text / Keyword overlap in title/summary (0.20)
                     if query_tokens:
-                        r_text_tokens = set(f"{r_title} {r_summary}".split())
+                        r_text_tokens = _tok(f"{r_title} {r_summary}")
                         text_inter = query_tokens.intersection(r_text_tokens)
                         if text_inter:
                             overlap_ratio = min(1.0, len(text_inter) / max(1, len(query_tokens)))
@@ -959,6 +974,93 @@ class MemoryStorage:
                 return candidates[:limit]
             finally:
                 conn.close()
+
+    def link_orphans(
+        self,
+        min_score: float = 0.35,
+        dry_run: bool = False,
+    ) -> List[Dict[str, Any]]:
+        """Retroactively link active orphan memories to their best older parent candidate."""
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                rows = conn.execute("""
+                    SELECT id, timestamp, title, summary, content, tags, scope, parents
+                    FROM memories
+                    WHERE status = 'active' OR status IS NULL
+                    ORDER BY timestamp ASC
+                """).fetchall()
+                edge_rows = conn.execute(
+                    "SELECT child_id, parent_id FROM edges"
+                ).fetchall()
+            finally:
+                conn.close()
+
+        connected_ids = set()
+        for er in edge_rows:
+            connected_ids.add(str(er["child_id"]))
+            connected_ids.add(str(er["parent_id"]))
+
+        import json
+        orphans = []
+        for r in rows:
+            nid = str(r["id"])
+            try:
+                parents = json.loads(r["parents"]) if r["parents"] else []
+            except (TypeError, ValueError):
+                parents = []
+            if not parents and nid not in connected_ids:
+                orphans.append(r)
+
+        linked: List[Dict[str, Any]] = []
+        for r in orphans:
+            nid = str(r["id"])
+            try:
+                scope = json.loads(r["scope"]) if r["scope"] else []
+            except (TypeError, ValueError):
+                scope = []
+            try:
+                tags = json.loads(r["tags"]) if r["tags"] else []
+            except (TypeError, ValueError):
+                tags = []
+
+            candidates = self.find_candidate_parents(
+                scope=scope if isinstance(scope, list) else [],
+                tags=tags if isinstance(tags, list) else [],
+                title=str(r["title"] or ""),
+                summary=str(r["summary"] or ""),
+                content=str(r["content"] or ""),
+                exclude_ids=[nid],
+                limit=5,
+            )
+            # Only link to an older memory so the causal DAG stays acyclic
+            older = [c for c in candidates if c["node"].timestamp < float(r["timestamp"]) and c["score"] >= min_score]
+            if not older:
+                continue
+            best = older[0]
+            parent_node = best["node"]
+            reason = f"auto-linked ({', '.join(best['reasons'])})"
+            if not dry_run:
+                ok = self.link_nodes(
+                    child_id=nid,
+                    parent_id=parent_node.id,
+                    relation="derives_from",
+                    reason=reason,
+                    actor="tacit-auto-linker",
+                )
+                if not ok:
+                    continue
+            linked.append(
+                {
+                    "child_id": nid,
+                    "child_title": str(r["title"] or r["summary"] or nid),
+                    "parent_id": parent_node.id,
+                    "parent_title": str(parent_node.title or parent_node.summary or parent_node.id),
+                    "score": best["score"],
+                    "reasons": best["reasons"],
+                }
+            )
+        return linked
 
     def link_nodes(
         self,

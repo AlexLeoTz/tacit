@@ -19,3 +19,18 @@ __pycache__/
 # Mock projects and per-machine state created by the test suite. Every fixture
 # builds its workspace under tests/_*/ so tests never touch a real project.
 /tests/_*/
+
+# >>> tacit memory store (managed by Tacit; keep it tracked) >>>
+# The .tacit store is this project's institutional memory. If git ignores
+# it, a fresh clone loses every recorded decision. Do not add an ignore
+# rule for the store itself; only the regenerable cache below stays out.
+!.tacit/
+!.tacit/**
+.tacit/models/
+.tacit/_*/
+.tacit/memory.db-wal
+.tacit/memory.db-shm
+.tacit/memory.db-journal
+.tacit/*.pyc
+.tacit/__pycache__/
+# <<< tacit memory store (managed by Tacit) <<<

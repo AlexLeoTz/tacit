@@ -267,7 +267,11 @@ class Config:
             explicit = bool(project_root) or bool(os.environ.get("TACIT_PROJECT", "").strip())
         if explicit:
             return root
-        if cls.is_container_dir(root):
+        has_existing_store = (
+            (root / cls.DEFAULT_MEMORY_DIR_NAME).is_dir()
+            or (root / ".project-memory").is_dir()
+        )
+        if cls.is_container_dir(root) and not has_existing_store:
             raise ProjectRootError(
                 f"'{root}' is not a project: it is a container directory "
                 "(home, drive root, system or temp folder).\n"

@@ -19,9 +19,11 @@ nothing extra appears in the repository.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
@@ -656,6 +658,108 @@ def prune_file_table(root: str | Path, store_dir: str | Path) -> List[str]:
     return removed
 
 
+def auto_describe_file(root: str | Path, rel_path: str) -> str:
+    """Derive a compact structural summary from AST/headers/exports (no LLM needed).
+
+    Used as a baseline so the file table is never blank, and as a fallback when
+    a modified file has not yet been described by an agent.
+    """
+    target = Path(root) / rel_path
+    if not target.is_file() or is_probably_binary(rel_path):
+        return ""
+    try:
+        text = target.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    if not text.strip():
+        return ""
+
+    suffix = target.suffix.lower()
+    if suffix == ".py":
+        try:
+            tree = ast.parse(text)
+            doc = ast.get_docstring(tree) or ""
+            first_line = doc.strip().splitlines()[0].strip() if doc.strip() else ""
+            symbols = [
+                node.name
+                for node in tree.body
+                if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                and not node.name.startswith("_")
+            ]
+            parts: List[str] = []
+            if first_line:
+                parts.append(first_line.rstrip("."))
+            if symbols:
+                shown = ", ".join(symbols[:6])
+                suffix_more = f" (+{len(symbols) - 6} more)" if len(symbols) > 6 else ""
+                parts.append(f"Defines {shown}{suffix_more}")
+            return (". ".join(parts) + ("." if parts else ""))[:MAX_DESCRIPTION_CHARS]
+        except SyntaxError:
+            pass
+
+    if suffix in (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"):
+        exports = re.findall(
+            r"export\s+(?:default\s+)?(?:async\s+)?(?:function|class|const|let|interface|type|enum)\s+([A-Za-z0-9_]+)",
+            text,
+        )
+        if exports:
+            shown = ", ".join(dict.fromkeys(exports[:6]))
+            return f"Exports {shown}."[:MAX_DESCRIPTION_CHARS]
+
+    if suffix in (".md", ".markdown", ".rst"):
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("#"):
+                heading = stripped.lstrip("#").strip()
+                if heading:
+                    return f"Doc: {heading}"[:MAX_DESCRIPTION_CHARS]
+
+    return ""
+
+
+def auto_populate_file_table(
+    root: str | Path,
+    store_dir: str | Path,
+    overwrite: bool = False,
+) -> Dict[str, Any]:
+    """Populate missing or stale file-table rows using mechanical AST/header extraction."""
+    snapshot = load_snapshot(store_dir)
+    if not snapshot:
+        snapshot = refresh_snapshot(root, store_dir)
+    paths = snapshot_files(snapshot)
+    rows = load_file_table(store_dir)
+
+    updated: List[str] = []
+    for rel in paths:
+        row = dict(rows.get(rel) or {})
+        facts = file_facts(root, rel)
+        existing_desc = str(row.get("description") or "").strip()
+        is_stale = bool(row) and str(row.get("hash") or "") != str(facts.get("hash") or "")
+        is_auto = row.get("by") == "auto-ast"
+
+        if not existing_desc or overwrite or (is_stale and is_auto):
+            desc = auto_describe_file(root, rel) or existing_desc
+            if desc:
+                row["path"] = rel
+                row["language"] = row.get("language") or facts.get("language") or file_language(rel)
+                row.update(facts)
+                row["analyzed_at"] = time.time()
+                row["description"] = desc
+                row["updated_at"] = time.time()
+                row["by"] = "auto-ast"
+                rows[rel] = row
+                updated.append(rel)
+        elif is_stale:
+            # Refresh mechanical facts while preserving human/agent description
+            row.update(facts)
+            row["analyzed_at"] = time.time()
+            rows[rel] = row
+
+    if updated:
+        save_file_table(store_dir, rows)
+    return {"updated": len(updated), "paths": updated, "total_files": len(paths)}
+
+
 def format_lines(lines: int) -> str:
     """Compact line count: 942 -> '942', 12400 -> '12.4k', 1200000 -> '1.2M'."""
     count = int(lines or 0)
@@ -766,6 +870,108 @@ def prune_gists(store_dir: str | Path, existing_paths: Iterable[str]) -> List[st
             rows.pop(key, None)
         save_file_table(store_dir, rows)
     return removed
+
+
+def auto_describe_file(root: str | Path, rel_path: str) -> str:
+    """Derive a compact structural summary from AST/headers/exports (no LLM needed).
+
+    Used as a baseline so the file table is never blank, and as a fallback when
+    a modified file has not yet been described by an agent.
+    """
+    target = Path(root) / rel_path
+    if not target.is_file() or is_probably_binary(rel_path):
+        return ""
+    try:
+        text = target.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    if not text.strip():
+        return ""
+
+    suffix = target.suffix.lower()
+    if suffix == ".py":
+        try:
+            tree = ast.parse(text)
+            doc = ast.get_docstring(tree) or ""
+            first_line = doc.strip().splitlines()[0].strip() if doc.strip() else ""
+            symbols = [
+                node.name
+                for node in tree.body
+                if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                and not node.name.startswith("_")
+            ]
+            parts: List[str] = []
+            if first_line:
+                parts.append(first_line.rstrip("."))
+            if symbols:
+                shown = ", ".join(symbols[:6])
+                suffix_more = f" (+{len(symbols) - 6} more)" if len(symbols) > 6 else ""
+                parts.append(f"Defines {shown}{suffix_more}")
+            return (". ".join(parts) + ("." if parts else ""))[:MAX_DESCRIPTION_CHARS]
+        except SyntaxError:
+            pass
+
+    if suffix in (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"):
+        exports = re.findall(
+            r"export\s+(?:default\s+)?(?:async\s+)?(?:function|class|const|let|interface|type|enum)\s+([A-Za-z0-9_]+)",
+            text,
+        )
+        if exports:
+            shown = ", ".join(dict.fromkeys(exports[:6]))
+            return f"Exports {shown}."[:MAX_DESCRIPTION_CHARS]
+
+    if suffix in (".md", ".markdown", ".rst"):
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("#"):
+                heading = stripped.lstrip("#").strip()
+                if heading:
+                    return f"Doc: {heading}"[:MAX_DESCRIPTION_CHARS]
+
+    return ""
+
+
+def auto_populate_file_table(
+    root: str | Path,
+    store_dir: str | Path,
+    overwrite: bool = False,
+) -> Dict[str, Any]:
+    """Populate missing or stale file-table rows using mechanical AST/header extraction."""
+    snapshot = load_snapshot(store_dir)
+    if not snapshot:
+        snapshot = refresh_snapshot(root, store_dir)
+    paths = snapshot_files(snapshot)
+    rows = load_file_table(store_dir)
+
+    updated: List[str] = []
+    for rel in paths:
+        row = dict(rows.get(rel) or {})
+        facts = file_facts(root, rel)
+        existing_desc = str(row.get("description") or "").strip()
+        is_stale = bool(row) and str(row.get("hash") or "") != str(facts.get("hash") or "")
+        is_auto = row.get("by") == "auto-ast"
+
+        if not existing_desc or overwrite or (is_stale and is_auto):
+            desc = auto_describe_file(root, rel) or existing_desc
+            if desc:
+                row["path"] = rel
+                row["language"] = row.get("language") or facts.get("language") or file_language(rel)
+                row.update(facts)
+                row["analyzed_at"] = time.time()
+                row["description"] = desc
+                row["updated_at"] = time.time()
+                row["by"] = "auto-ast"
+                rows[rel] = row
+                updated.append(rel)
+        elif is_stale:
+            # Refresh mechanical facts while preserving human/agent description
+            row.update(facts)
+            row["analyzed_at"] = time.time()
+            rows[rel] = row
+
+    if updated:
+        save_file_table(store_dir, rows)
+    return {"updated": len(updated), "paths": updated, "total_files": len(paths)}
 
 
 # ---------------------------------------------------------------------------

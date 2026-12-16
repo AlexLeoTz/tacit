@@ -1,0 +1,1068 @@
+{
+  "generated_at": 1797329555.770237,
+  "root": "C:\\Users\\Public\\My Projects\\tacit\\tacit",
+  "repos": [
+    ".",
+    "tests/_scratch"
+  ],
+  "entry_count": 202,
+  "truncated": false,
+  "max_depth": 5,
+  "children": [
+    {
+      "name": "src",
+      "type": "dir",
+      "children": [
+        {
+          "name": "cli",
+          "type": "dir",
+          "children": [
+            {
+              "name": "__init__.py",
+              "type": "file"
+            },
+            {
+              "name": "main.py",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "core",
+          "type": "dir",
+          "children": [
+            {
+              "name": "__init__.py",
+              "type": "file"
+            },
+            {
+              "name": "agent_rules.py",
+              "type": "file"
+            },
+            {
+              "name": "authority.py",
+              "type": "file"
+            },
+            {
+              "name": "bootstrap.py",
+              "type": "file"
+            },
+            {
+              "name": "chronicle.py",
+              "type": "file"
+            },
+            {
+              "name": "memory_dag.py",
+              "type": "file"
+            },
+            {
+              "name": "memory_node.py",
+              "type": "file"
+            },
+            {
+              "name": "merkle_tree.py",
+              "type": "file"
+            },
+            {
+              "name": "project_tree.py",
+              "type": "file"
+            },
+            {
+              "name": "storage.py",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "export",
+          "type": "dir",
+          "children": [
+            {
+              "name": "__init__.py",
+              "type": "file"
+            },
+            {
+              "name": "markdown_exporter.py",
+              "type": "file"
+            },
+            {
+              "name": "preview_server.py",
+              "type": "file"
+            },
+            {
+              "name": "templates.py",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "mcp",
+          "type": "dir",
+          "children": [
+            {
+              "name": "__init__.py",
+              "type": "file"
+            },
+            {
+              "name": "handlers.py",
+              "type": "file"
+            },
+            {
+              "name": "server.py",
+              "type": "file"
+            },
+            {
+              "name": "tools.py",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "search",
+          "type": "dir",
+          "children": [
+            {
+              "name": "__init__.py",
+              "type": "file"
+            },
+            {
+              "name": "bloom_filter.py",
+              "type": "file"
+            },
+            {
+              "name": "embeddings.py",
+              "type": "file"
+            },
+            {
+              "name": "full_text.py",
+              "type": "file"
+            },
+            {
+              "name": "hybrid.py",
+              "type": "file"
+            },
+            {
+              "name": "temporal.py",
+              "type": "file"
+            },
+            {
+              "name": "vectordb.py",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "utils",
+          "type": "dir",
+          "children": [
+            {
+              "name": "__init__.py",
+              "type": "file"
+            },
+            {
+              "name": "config.py",
+              "type": "file"
+            },
+            {
+              "name": "git_tracking.py",
+              "type": "file"
+            },
+            {
+              "name": "hashing.py",
+              "type": "file"
+            },
+            {
+              "name": "logging.py",
+              "type": "file"
+            },
+            {
+              "name": "scope.py",
+              "type": "file"
+            },
+            {
+              "name": "updater.py",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "__init__.py",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "tacit.egg-info",
+      "type": "dir",
+      "children": [
+        {
+          "name": "dependency_links.txt",
+          "type": "file"
+        },
+        {
+          "name": "entry_points.txt",
+          "type": "file"
+        },
+        {
+          "name": "PKG-INFO",
+          "type": "file"
+        },
+        {
+          "name": "requires.txt",
+          "type": "file"
+        },
+        {
+          "name": "SOURCES.txt",
+          "type": "file"
+        },
+        {
+          "name": "top_level.txt",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "templates",
+      "type": "dir",
+      "children": [
+        {
+          "name": "index_template.md",
+          "type": "file"
+        },
+        {
+          "name": "memory_template.md",
+          "type": "file"
+        },
+        {
+          "name": "search_template.html",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": "tests",
+      "type": "dir",
+      "children": [
+        {
+          "name": "_schema_tmp",
+          "type": "dir",
+          "children": [
+            {
+              "name": "0c2775b9d66d4d7c93f78787bc2ea634",
+              "type": "dir",
+              "children": []
+            },
+            {
+              "name": "88ac9fc198e44d34bc52ab9a3a1667c3",
+              "type": "dir",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "_scratch",
+          "type": "dir",
+          "children": [
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-0158af167c",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-21a9995f21",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-38119b5418",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-477c2d9202",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-638a498b0d",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-70769747bc",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-7949b5bbd4",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-82351d9a8f",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-87bc81ee1d",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-8eed9215eb",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_deep_filtered_then_reincluded_store_keeps_markdown-9804c3e632",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-1763e56583",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-248248d9fe",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-6946282908",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-7708464776",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-82ce3ded0d",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-8ce7d415bc",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-9830eae543",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-998cd8b598",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-c15f684a3d",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-c8023665b7",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_a_tracked_store_is_left_alone-d9b8dc28bf",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-1b8296f049",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-3a78254e32",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-451eb683f6",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-59a0a87cc9",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-a6f0477600",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-b4125008c5",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-bd6c4d22ef",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-c0e13a4414",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-e6714b3fe3",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-eb2db57e50",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_an_ignored_store_is_reincluded_and_staged-fc0dd2a9da",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-07613dfb6c",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-531c2b99f5",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-5ef93ddb8c",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-846bff7cab",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-91d63eecde",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-98bc57fda8",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-99d2f404f3",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-cd5b8ff247",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-f06ba0e069",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-f4920f0e31",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_nested_store_paths_are_reincluded-f7ff47399a",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-182dce76f8",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-1dc9106531",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-23a2823756",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-29577b1c12",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-364e862470",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-3d38f33aa4",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-4c645cc96f",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-95a43cf114",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-c560cd6a8c",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-e3975135e7",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            },
+            {
+              "name": "pytest-test_the_gitignore_block_is_idempotent-ec8d37df17",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "shop",
+                  "type": "dir",
+                  "children": [],
+                  "repo": true
+                }
+              ]
+            }
+          ],
+          "repo": true
+        },
+        {
+          "name": "conftest.py",
+          "type": "file"
+        },
+        {
+          "name": "support.py",
+          "type": "file"
+        },
+        {
+          "name": "test_authority.py",
+          "type": "file"
+        },
+        {
+          "name": "test_bootstrap.py",
+          "type": "file"
+        },
+        {
+          "name": "test_chronicle.py",
+          "type": "file"
+        },
+        {
+          "name": "test_embeddings_providers.py",
+          "type": "file"
+        },
+        {
+          "name": "test_export.py",
+          "type": "file"
+        },
+        {
+          "name": "test_git_tracking.py",
+          "type": "file"
+        },
+        {
+          "name": "test_grep_and_get.py",
+          "type": "file"
+        },
+        {
+          "name": "test_hybrid_search.py",
+          "type": "file"
+        },
+        {
+          "name": "test_install_mcp_dsh.py",
+          "type": "file"
+        },
+        {
+          "name": "test_isolation.py",
+          "type": "file"
+        },
+        {
+          "name": "test_mcp_and_cli.py",
+          "type": "file"
+        },
+        {
+          "name": "test_memory_dag.py",
+          "type": "file"
+        },
+        {
+          "name": "test_memory_node.py",
+          "type": "file"
+        },
+        {
+          "name": "test_move.py",
+          "type": "file"
+        },
+        {
+          "name": "test_pin.py",
+          "type": "file"
+        },
+        {
+          "name": "test_project_tree.py",
+          "type": "file"
+        },
+        {
+          "name": "test_ranking_integration.py",
+          "type": "file"
+        },
+        {
+          "name": "test_scope_and_resilience.py",
+          "type": "file"
+        },
+        {
+          "name": "test_scope_filter.py",
+          "type": "file"
+        },
+        {
+          "name": "test_search.py",
+          "type": "file"
+        },
+        {
+          "name": "test_search_fallback.py",
+          "type": "file"
+        },
+        {
+          "name": "test_storage.py",
+          "type": "file"
+        },
+        {
+          "name": "test_storage_schema.py",
+          "type": "file"
+        },
+        {
+          "name": "test_taxonomy.py",
+          "type": "file"
+        },
+        {
+          "name": "test_updater.py",
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "name": ".gitignore",
+      "type": "file"
+    },
+    {
+      "name": "LICENSE",
+      "type": "file"
+    },
+    {
+      "name": "logo.jpg",
+      "type": "file"
+    },
+    {
+      "name": "octopus-silhouette-ocean-sea-animal-free-svg-file-SvgHeart.Com.png",
+      "type": "file"
+    },
+    {
+      "name": "README.md",
+      "type": "file"
+    },
+    {
+      "name": "requirements.txt",
+      "type": "file"
+    },
+    {
+      "name": "setup.py",
+      "type": "file"
+    }
+  ]
+}

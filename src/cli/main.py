@@ -260,7 +260,18 @@ def init(
     if force or not cursor_rule.exists():
         cursor_rule.write_text(rule_content, encoding="utf-8")
 
-    # 3. Resolve the embedding engine. Gemini is the engine Tacit ships with;
+    # 3. Install lifecycle hooks for Claude Code, Cursor, and Gemini/Antigravity
+    # so SessionStart injects `tacit briefing` automatically without relying on
+    # passive rule compliance.
+    try:
+        from ..core.hooks import install_client_hooks
+
+        hook_results = install_client_hooks(target_root)
+        hook_msg = ", ".join(f"{k}: {v}" for k, v in hook_results.items())
+    except Exception:
+        hook_msg = "skipped"
+
+    # 4. Resolve the embedding engine. Gemini is the engine Tacit ships with;
     # there is no offline model to fall back to, so be explicit when the key is
     # missing instead of pretending semantic search will work. `ensure_directories`
     # has already loaded the project's .env, so a key kept there is visible here.
@@ -303,7 +314,8 @@ def init(
             f"[dim]Database:[/dim]     {db_path.resolve()}\n"
             f"[dim]Total Memories:[/dim] {count}\n"
             f"{embed_provider_msg}{stale_hint}\n"
-            f"[cyan]Auto-created AI agent rules in `.agents/rules/` and `.cursorrules`[/cyan]",
+            f"[cyan]Auto-created AI agent rules in `.agents/rules/` and `.cursorrules`[/cyan]\n"
+            f"[cyan]Lifecycle hooks:[/cyan] {hook_msg}",
             border_style="green",
         )
     )
@@ -1627,6 +1639,9 @@ def files(
     ),
     stats: bool = typer.Option(False, "--stats", help="Show totals for the file table"),
     prune: bool = typer.Option(False, "--prune", help="Drop rows for files that no longer exist"),
+    auto: bool = typer.Option(
+        False, "--auto", help="Auto-populate missing/stale rows via AST/header extraction"
+    ),
     as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON"),
     project: Optional[str] = typer.Option(
         None, "--project", "-p", help="Target project name or directory"
@@ -1649,6 +1664,13 @@ def files(
         removed = project_tree.prune_file_table(root, store_dir)
         console.print(
             f"Removed {len(removed)} stale row(s)." if removed else "No stale rows to remove."
+        )
+        return
+
+    if auto:
+        res = project_tree.auto_populate_file_table(root, store_dir)
+        console.print(
+            f"[green]Auto-populated {res['updated']} of {res['total_files']} file(s) in file-table.json.[/green]"
         )
         return
 
@@ -2490,6 +2512,84 @@ def update(
         )
     )
     raise typer.Exit(code=1)
+
+
+@app.command(name="link-orphans")
+def link_orphans_cmd(
+    min_score: float = typer.Option(0.35, "--min-score", help="Minimum candidate affinity score to link"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Preview links without modifying the database"),
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Target project directory"),
+):
+    """Retroactively connect isolated orphan memories to older related parents."""
+    db_path = Config.get_db_path(project)
+    if not db_path.exists():
+        console.print("[red]No Tacit database found. Run `tacit init` first.[/red]")
+        raise typer.Exit(code=1)
+
+    storage = MemoryStorage(db_path)
+    linked = storage.link_orphans(min_score=min_score, dry_run=dry_run)
+    if not linked:
+        console.print("[green]No linkable orphan memories found.[/green]")
+        return
+
+    action = "Would link" if dry_run else "Linked"
+    console.print(f"[bold cyan]{action} {len(linked)} orphan memory(ies):[/bold cyan]")
+    for item in linked:
+        reasons = ", ".join(item["reasons"])
+        console.print(
+            f"  [dim]{item['child_id'][:8]}[/dim] {item['child_title']} "
+            f"-> [dim]{item['parent_id'][:8]}[/dim] {item['parent_title']} "
+            f"([green]{item['score']:.2f}[/green]: {reasons})"
+        )
+
+
+hook_app = typer.Typer(help="Lifecycle hooks for AI clients (SessionStart, Stop, git).")
+app.add_typer(hook_app, name="hook")
+
+
+@hook_app.command(name="session-start")
+def hook_session_start(
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Target project directory"),
+    max_tokens: int = typer.Option(1800, "--max-tokens", help="Token budget for briefing"),
+):
+    """Print Tacit briefing + file-table status for SessionStart hooks."""
+    from ..core.hooks import session_start_context
+
+    output = session_start_context(project_root=project, max_tokens=max_tokens)
+    if output:
+        print(output)
+
+
+@hook_app.command(name="check-files")
+def hook_check_files(
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Target project directory"),
+    staged: bool = typer.Option(False, "--staged", help="Check only git-staged files"),
+    strict: bool = typer.Option(False, "--strict", help="Exit with code 1 when modified files need descriptions"),
+):
+    """Check git-modified files against file-table.json."""
+    from ..core.hooks import check_modified_files
+
+    result = check_modified_files(project_root=project, staged_only=staged)
+    if not result["ok"]:
+        print(result["message"])
+        if strict:
+            raise typer.Exit(code=1)
+
+
+@hook_app.command(name="install")
+def hook_install(
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Target project directory"),
+    client: str = typer.Option("all", "--client", "-c", help="Client: claude, cursor, gemini, or all"),
+    git: bool = typer.Option(False, "--git", help="Also install git pre-commit file-table check"),
+):
+    """Install SessionStart and Stop hooks for AI coding clients."""
+    from ..core.hooks import install_client_hooks
+
+    root = Config.find_project_root(project)
+    clients = [c.strip() for c in client.split(",") if c.strip()]
+    results = install_client_hooks(root, clients=clients, include_git=git)
+    for name, status in results.items():
+        console.print(f"[cyan]{name}[/cyan]: {status}")
 
 
 if __name__ == "__main__":

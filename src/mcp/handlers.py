@@ -332,8 +332,8 @@ class MemoryMCPHandlers:
             )
             if candidates:
                 top_cand = candidates[0]
-                # If confidence is very high (>= 0.50), auto-link
-                if top_cand["score"] >= 0.50:
+                # If confidence is high (>= 0.38), auto-link instead of leaving an orphan
+                if top_cand["score"] >= 0.38:
                     top_node = top_cand["node"]
                     parents = [top_node.id]
                     reasons_str = ", ".join(top_cand["reasons"])
@@ -413,6 +413,35 @@ class MemoryMCPHandlers:
         proj_label = f" (Project: {project})" if project else ""
         sup_label = f" [Supersedes: {', '.join(f'`{s[:8]}`' for s in supersedes)}]" if supersedes else ""
         if success:
+            file_notice = ""
+            try:
+                from ..core import project_tree
+
+                store_dir = Config.get_memory_dir(project_root)
+                rows = project_tree.load_file_table(store_dir)
+                stale_or_missing: List[str] = []
+                for sc in scope:
+                    rel = project_tree.normalise_rel_path(sc)
+                    if not rel:
+                        continue
+                    target_file = project_root / rel
+                    if not target_file.is_file():
+                        continue
+                    row = rows.get(rel) or {}
+                    facts = project_tree.file_facts(project_root, rel)
+                    stored_hash = str(row.get("hash") or "")
+                    desc = str(row.get("description") or "").strip()
+                    if not desc or (stored_hash and stored_hash != str(facts.get("hash") or "")):
+                        stale_or_missing.append(rel)
+                if stale_or_missing:
+                    listed = ", ".join(stale_or_missing[:5])
+                    file_notice = (
+                        f"\n[TACIT FILE TABLE NOTICE] Scoped file(s) missing/stale in file table: {listed}. "
+                        "Call `project_files_update` to keep their descriptions current."
+                    )
+            except Exception:
+                file_notice = ""
+
             return {
                 "success": True,
                 "id": node.id,
@@ -426,7 +455,7 @@ class MemoryMCPHandlers:
                     {"id": c["node"].id, "summary": c["node"].summary, "type": c["node"].type, "score": c["score"]}
                     for c in suggested_candidates
                 ],
-                "message": f"Memory recorded [{node.type}]{proj_label}{sup_label}: {node.summary} (ID: {node.id}){linked_hint}{warning_msg}{title_notice}{scope_notice}",
+                "message": f"Memory recorded [{node.type}]{proj_label}{sup_label}: {node.summary} (ID: {node.id}){linked_hint}{warning_msg}{title_notice}{scope_notice}{file_notice}",
             }
         else:
             return {
